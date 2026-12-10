@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MH3U Equipment Set Finder</title>
+<link rel="icon" type="image/png" href="assets/icons/icon_armor_body_r7.png">
+<link rel="stylesheet" href="styles.css?v=6">
+</head>
+<body>
+<div id="app">
+
+  <!-- Title bar -->
+  <header class="titlebar titlebar-header">
+    <img class="title-icon" src="assets/MonsterIcons/MH3U-Question_Mark_Icon.png" alt="">
+    <h1>MH3U Equipment Set Finder</h1>
+    <span class="titlebar-spacer"></span>
+    <button id="themeBtn" class="icon-btn" title="Theme" aria-label="Theme">&#9881;</button>
+    <button id="linksBtn" class="icon-btn" title="Other MH3U apps" aria-label="Other MH3U apps">&#128279;</button>
+    <button id="aboutBtn" class="icon-btn" title="About / Attributions" aria-label="About">&#9432;</button>
+  </header>
+
+  <div class="builder-layout">
+    <!-- What to search for -->
+    <aside class="query-panel" id="queryPanel">
+      <div class="res-title">Hunter</div>
+      <div class="q-row"><span class="q-label">Armor Class</span><span class="seg" id="clsSeg"></span></div>
+      <div class="q-row"><span class="q-label">Gender</span><span class="seg" id="genderSeg"></span></div>
+      <div class="q-row"><span class="q-label">Weapon slots</span><span class="seg" id="slotSeg"></span></div>
+      <div class="q-row"><span class="q-label">Village</span><select class="q-select" id="villageSel"></select></div>
+      <div class="q-row"><span class="q-label">Port</span><select class="q-select" id="portSel"></select></div>
+      <div class="q-row" title="Which talismans a set may use. None: no talisman. Slotted: any talisman, for its slots alone. 1-Skill: talismans with one skill. 2-Skill: any talisman. User: only the talismans you enter."><span class="q-label">Talismans</span><select class="q-select" id="talSel"></select><button id="mineBtn" class="nav-btn">Talismans</button></div>
+      <div class="q-row" title="Your talisman table: Slotted, 1-Skill and 2-Skill use only talismans that table can give. Any: those of every table."><span class="q-label">Talisman Table</span><select class="q-select" id="tableSel"></select></div>
+      <div class="q-row">
+        <span class="q-label">Display Sets with Extra Skills</span>
+        <span class="seg" id="extraSeg"></span>
+      </div>
+      <div class="q-row">
+        <span class="q-label">Display Sets with Negative Skills</span>
+        <span class="seg" id="negSeg"></span>
+      </div>
+
+      <div class="res-title">Skills</div>
+      <div id="wantList"></div>
+
+      <div class="res-title">Pieces</div>
+      <div id="pinList"></div>
+      <button id="pinBtn" class="nav-btn">Pin a piece…</button>
+      <button id="excludeBtn" class="nav-btn">Exclude a piece…</button>
+
+
+      <div class="q-actions">
+        <button id="searchBtn" class="btn primary" title="Searches while checking if Extra or Negative skill sets are possible">Search</button>
+        <button id="quickBtn" class="btn" title="Searches without checking for possible Extra Skill, allows Negative Skills, and limits results to the first 100 for speedier results">Quick Search</button>
+        <button id="stopBtn" class="btn" disabled>Stop</button>
+      </div>
+    </aside>
+
+    <!-- What was found -->
+    <div class="results-column">
+      <div class="results-bar">
+        <span class="status" id="status"></span>
+        <button id="expandBtn" class="nav-btn">Expand all</button>
+        <button id="collapseBtn" class="nav-btn">Collapse all</button>
+        <label id="extraPick" class="hidden">Extra Skills <select id="extraSelect" class="q-select"></select></label>
+        <label>Sort <select id="sortSelect" class="q-select"></select></label>
+      </div>
+      <div class="results-list" id="resultsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Skill / piece picker -->
+<div id="pickerModal" class="modal hidden">
+  <div class="modal-card wide picker-card">
+    <h2 id="pickerTitle">Pick</h2>
+    <div id="pickerFilters" class="picker-filters"></div>
+    <div id="pickerList" class="picker-list"></div>
+    <div class="row end gap modal-actions">
+      <button id="pickerCancel" class="btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Theme -->
+<div id="themeModal" class="modal hidden">
+  <div class="modal-card">
+    <h2>Theme</h2>
+    <div id="swatches" class="swatches"></div>
+    <div class="row end gap"><button id="themeClose" class="btn">Close</button></div>
+  </div>
+</div>
+
+<!-- Other MH3U apps -->
+<div id="linksModal" class="modal hidden">
+  <div class="modal-card">
+    <h2>Other MH3U Apps</h2>
+    <p class="muted">For Non-MH3U Apps, you can visit the <a href="https://armoredraven17.github.io/" target="_blank" rel="noopener">Home Page</a></p>
+    <ul class="app-links">
+      <!-- MH3U apps, in the hub's order; this app is not on the hub yet -->
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-armor-skills-explained/" target="_blank" rel="noopener">Armor Skills Explained</a>
+        <span class="app-desc">Every MH3U armor skill: the game's own description, then what it actually does, with the numbers.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-weapon-trees/" target="_blank" rel="noopener">Weapon Trees</a>
+        <span class="app-desc">Browse every MH3U weapon upgrade tree, with full stats on any node you click.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-collection-tracker/" target="_blank" rel="noopener">Collection Tracker</a>
+        <span class="app-desc">Tracks which MH3U weapons and armor you own, and what it costs to finish them.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-hunting-log/" target="_blank" rel="noopener">Hunting Log</a>
+        <span class="app-desc">Keeps a running record of your MH3U hunts — what you were after, what you wore, who came along.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-quest-randomizer/" target="_blank" rel="noopener">Quest Randomizer</a>
+        <span class="app-desc">Rolls a random MH3U quest and weapon when you can't decide what to hunt.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-talisman-tables/" target="_blank" rel="noopener">Talisman Tables</a>
+        <span class="app-desc">Every talisman each MH3U talisman table can give, and which tables can give the one you're after.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-armor-viewer/" target="_blank" rel="noopener">Armor Viewer</a>
+        <span class="app-desc">Renders a hunter in 3D with every MH3U armor piece swappable, so you can mix and match a set.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-armor-viewer-hd/" target="_blank" rel="noopener">Armor Viewer HD</a>
+        <span class="app-desc">The Armor Viewer with the Wii U version's models and textures.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-monster-viewer/" target="_blank" rel="noopener">Monster Viewer</a>
+        <span class="app-desc">Renders every MH3U monster in 3D with its own motion lists, so you can watch what they actually do.</span>
+      </li>
+      <li>
+        <a href="https://armoredraven17.github.io/mh3u-monster-viewer-hd/" target="_blank" rel="noopener">Monster Viewer HD</a>
+        <span class="app-desc">The Monster Viewer with the Wii U version's higher-resolution models and textures.</span>
+      </li>
+      <li class="current">
+        <span class="app-name">Equipment Set Finder <span class="app-here">you are here</span></span>
+      </li>
+    </ul>
+    <div class="row end gap">
+      <button id="linksClose" class="btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- About / Attributions -->
+<div id="aboutModal" class="modal hidden">
+  <div class="modal-card">
+    <h2>About / Attributions</h2>
+    <p>An unofficial, non-commercial fan tool for Monster Hunter 3 Ultimate. Pick the skills you want;
+      it searches every combination of armor, talismans and decorations for sets that activate them.</p>
+    <p><strong>Data:</strong> Game Data was extracted from the 3DS ROM for the US Version.</p>
+    <p class="muted">Monster Hunter 3 Ultimate and all of its names and data are &copy; CAPCOM CO., LTD. This tool
+      is not affiliated with or endorsed by Capcom.</p>
+    <div class="row end gap">
+      <button id="aboutClose" class="btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="data/skills.js?v=1"></script>
+<script src="data/decos.js?v=1"></script>
+<script src="data/armor.js?v=1"></script>
+<script src="data/talismans.js?v=1"></script>
+<script src="talisman-engine.js?v=1"></script>
+<script src="talismans.js?v=3"></script>
+<script src="engine.js?v=2"></script>
+<script src="search.js?v=3"></script>
+<script src="guard.js?v=1"></script>
+<script src="app.js?v=15"></script>
+<script src="theme.js?v=1"></script>
+</body>
+</html>

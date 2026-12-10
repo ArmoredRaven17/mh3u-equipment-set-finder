@@ -1,0 +1,55 @@
+ROM bundle made 2026-12-03 01:19; exefs/code.decompressed.bin sha256 80db9caa329faacf
+armor pieces: 1605 (ROM entries 1605)
+decorations: 196
+trees: 123; ladders: 122; activated skills: 237
+quests counted: 330; small monsters (counted from each band's first level): 22
+made-when (village / port): every material sourced 1374; some materials without a source 231; no material sourced 0
+
+-- NOT READ FROM THE GAME --
+the limit on how many skills can be active at once (MAX_ACTIVE is set to 99, so it never applies)
+decoration recipes: every decoration is allowed at every quest level
+how often a talisman is given: the app orders talismans by the number of charm rolls that give them, every charm counted alike
+
+-- gathering tables with no listed quest of their rank on that map (1); counted from the first level of the rank --
+Ruins High Rank
+
+-- monsters with reward tables but no counted quest (0) --
+
+-- armor materials with no source in the bundle's quest, monster or gathering data (36); they do not hold a piece back --
+Flying Coin: 44 pieces
+Leviathan Coin: 42 pieces
+Hunter King Coin: 40 pieces
+Pinnacle Coin: 36 pieces
+Beast Coin: 32 pieces
+Bumblepumpkin: 24 pieces
+Gloamgrass Bud: 22 pieces
+Butterfly Beetle: 20 pieces
+Maiden Butterfly: 20 pieces
+Piscine Coin: 18 pieces
+Rusted Fragment: 14 pieces
+Mohran Shard: 12 pieces
+Elder Dragonbone: 12 pieces
+Mohran Rockskin: 12 pieces
+Mohran Allbrace: 8 pieces
+Brute Coin: 8 pieces
+Alatreon Mantle: 6 pieces
+Large Fragment: 6 pieces
+Alatreon Pallium: 6 pieces
+Slender Fragment: 6 pieces
+Long Fragment: 6 pieces
+DUMMY: 5 pieces
+Ancient Potion: 4 pieces
+Blossom Cricket: 4 pieces
+Alatreon Ripper: 4 pieces
+Blue Cutthroat: 4 pieces
+Humspun Conch: 4 pieces
+Skyswayer: 2 pieces
+Max Potion: 2 pieces
+Voucher: 2 pieces
+Black Blood: 2 pieces
+Alatreo Direwing: 2 pieces
+Alatreo Diretail: 2 pieces
+Chum-Chum Ticket: 2 pieces
+Azure Drgnsphire: 2 pieces
+Bindshroom: 2 pieces
+
