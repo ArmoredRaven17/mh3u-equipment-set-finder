@@ -23,7 +23,7 @@
 
   // ---- state ----------------------------------------------------------
   const state = {
-    cls: 1, gender: 1, weaponSlots: 0, village: 9, port: 8, table: 0, talismans: "two", noNegative: true, extras: true,
+    cls: 1, gender: 1, weaponSlots: 0, village: 9, port: 8, table: 0, talismans: "one", noNegative: true, extras: true,
     mine: [],          // the hunter's own talismans (ids), for the User choice
     want: [],          // [[tree, threshold]]
     pins: {},          // slot -> id
