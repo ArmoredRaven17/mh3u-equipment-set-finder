@@ -3,7 +3,7 @@ armor pieces: 1605 (ROM entries 1605)
 decorations: 196
 trees: 123; ladders: 122; activated skills: 237
 quests counted: 330; small monsters (counted from each band's first level): 22
-made-when (village / port): every material sourced 1374; some materials without a source 231; no material sourced 0
+made-when (village / port): every material sourced 1366; some materials without a source 231; no material sourced 8
 
 -- NOT READ FROM THE GAME --
 the limit on how many skills can be active at once (MAX_ACTIVE is set to 99, so it never applies)

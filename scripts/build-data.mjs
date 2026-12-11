@@ -80,6 +80,7 @@ const CLASS = { Both: 0, Blademaster: 1, Gunner: 2 };
 const GENDER = { Both: 0, Male: 1, Female: 2 };
 const armor = { head: {}, chest: {}, arms: {}, waist: {}, legs: {} };
 const pieceMats = new Map();
+const pieceRecipe = new Map(); // piece -> [[material, quantity], ...]
 let nPieces = 0;
 for (const e of romArmor) {
   const [slot, idStr] = e.id.split("-");
@@ -107,6 +108,7 @@ for (const e of romArmor) {
     sk, ...(torso ? { t: 1 } : {}), res: e.res, d: [d[0], d[d.length - 1]],
   };
   pieceMats.set(armor[slot][id], p.create.map(m => m[0]));
+  pieceRecipe.set(armor[slot][id], p.create);
   nPieces++;
 }
 
@@ -140,6 +142,30 @@ for (const d of romDecos) {
   if (!(d.slots >= 1 && d.slots <= 3)) errors.push(`deco ${d.name}: slots ${d.slots}`);
   if (decos[d.id]) errors.push(`deco id twice: ${d.id}`);
   decos[d.id] = { n: norm(d.name), s: d.slots, sk, a: encode(ANYWHERE) };
+}
+
+// ---- materials --------------------------------------------------------
+// What each piece is made from at the smithy: materials[part][id] is a flat
+// list of item index, quantity, item index, quantity ...; items[] holds the
+// names. The page shows it on a result; the search does not read it.
+const materials = { items: [] };
+{
+  const idx = new Map();
+  for (const slot of Object.keys(armor)) {
+    materials[slot] = {};
+    for (const [id, a] of Object.entries(armor[slot])) {
+      const rec = pieceRecipe.get(a);
+      if (!rec || !rec.length) continue;
+      const flat = [];
+      for (const [n, q] of rec) {
+        const name = norm(n);
+        if (!name || !(q > 0)) errors.push(`${a.n}: material ${n} x${q}`);
+        if (!idx.has(name)) { idx.set(name, materials.items.length); materials.items.push(name); }
+        flat.push(idx.get(name), q);
+      }
+      materials[slot][id] = flat;
+    }
+  }
 }
 
 // ---- report and output ------------------------------------------------
@@ -177,6 +203,7 @@ const emit = (file, name, obj) =>
 emit("skills.js", "SS_SKILLS", skills);
 emit("armor.js", "SS_ARMOR", armor);
 emit("decos.js", "SS_DECOS", decos);
+emit("materials.js", "SS_MATERIALS", materials);
 {
   const src = readFileSync(TALISMANS, "utf8"), mark = "window.MH3U_TALISMAN_DATA = ";
   const at = src.indexOf(mark);
