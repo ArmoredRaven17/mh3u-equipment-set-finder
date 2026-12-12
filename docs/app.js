@@ -24,6 +24,7 @@
   // ---- state ----------------------------------------------------------
   const state = {
     cls: 1, gender: 1, weaponSlots: 0, village: 9, port: 8, table: 0, talismans: "one", noNegative: true, extras: true,
+    uncraftable: true, // search armor that cannot be made at the smithy
     mine: [],          // the hunter's own talismans (ids), for the User choice
     want: [],          // [[tree, threshold]]
     pins: {},          // slot -> id
@@ -34,7 +35,7 @@
   let results = [], stats = null, running = false, ranQuery = null;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || "null");
-    if (saved) for (const k of ["cls", "gender", "weaponSlots", "village", "port", "table", "talismans", "mine", "noNegative", "extras", "want", "pins", "exclude", "sort", "mats"]) if (saved[k] != null) state[k] = saved[k];
+    if (saved) for (const k of ["cls", "gender", "weaponSlots", "village", "port", "table", "talismans", "mine", "noNegative", "extras", "uncraftable", "want", "pins", "exclude", "sort", "mats"]) if (saved[k] != null) state[k] = saved[k];
     if (state.table < 0) { state.table = 0; state.talismans = "none"; } // an older entry: table "None"
     if (!TAL_MODES.some(m => m[0] === state.talismans)) state.talismans = "two";
     state.mine = (Array.isArray(state.mine) ? state.mine : []).filter(id => DATA.armor.talisman[id]);
@@ -86,7 +87,7 @@
   function query() {
     return {
       want: state.want.map(w => w.slice()), cls: state.cls, gender: state.gender, weaponSlots: state.weaponSlots,
-      village: state.village, port: state.port, table: state.table, talismans: state.talismans, mine: state.talismans === "user" ? state.mine.slice() : [], noNegative: state.noNegative, extras: state.extras, pins: Object.assign({}, state.pins), exclude: state.exclude.slice(),
+      village: state.village, port: state.port, table: state.table, talismans: state.talismans, mine: state.talismans === "user" ? state.mine.slice() : [], noNegative: state.noNegative, extras: state.extras, uncraftable: state.uncraftable !== false, pins: Object.assign({}, state.pins), exclude: state.exclude.slice(),
       owned: null,
     };
   }
@@ -118,6 +119,7 @@
     seg("slotSeg", [[0, "0"], [1, "1"], [2, "2"], [3, "3"]], () => state.weaponSlots, v => { state.weaponSlots = v; });
     levels("villageSel", VILLAGE, () => state.village, v => { state.village = v; });
     levels("portSel", PORT, () => state.port, v => { state.port = v; });
+    seg("uncraftSeg", [[true, "Yes"], [false, "No"]], () => state.uncraftable !== false, v => { state.uncraftable = v; });
     {
       const box = $("tableSel");
       box.textContent = "";
@@ -372,7 +374,7 @@
   let worker = null;
   let extraMore = 0; // sets the Extra Skills search finds that are not in this list (0 until counted)
   function startWorker() {
-    worker = new Worker("search-worker.js?v=4");
+    worker = new Worker("search-worker.js?v=5");
     worker.onmessage = e => {
       const msg = e.data;
       if (msg.type === "count") { if (!running) { const have = new Set(results.map(r => SSGuard.keyOf(r.build))); extraMore = msg.keys.filter(k => !have.has(k)).length; renderStatus(); } return; }

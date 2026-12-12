@@ -48,7 +48,14 @@ Plain JavaScript, no build step, served from `docs/`.
 
 - Quest-level limits (Village 1-9 stars, Port 1-8 stars) are worked out per piece from the ROM bundle's quest,
   monster and gathering data by `scripts/ranks.mjs`. The assumptions are listed at the top of that file and in the
-  build report. Materials with no source there (coins, trade and farm items) do not hold a piece back.
+  build report. An Arena quest's rewards (the coins) count from the Port level equal to the quest's own star
+  level; that the Arena opens with the Port's stars was not read from the game.
+- A material with no source there (trade and farm items) does not hold a piece back by itself. A piece that has
+  such a material is held to the first level of the rank its name ends in: " S" High Rank (Village 6 stars or
+  Port 3 stars), " X" or " Z" G Rank (Port 6 stars), any other name Low Rank (Village 1 star or Port 1 star).
+  A piece whose materials all have a source keeps its worked-out level.
+- Armor with no smithy recipe (given to the hunter, not made) is allowed at every quest level. **Uncraftable
+  armor** set to No leaves it out of a search; a pinned piece stays.
 - Decoration recipes are not decoded, so every decoration is allowed at every quest level.
 - No limit on the number of active skills has been read from the game; none is applied.
 - "Most often given" counts the charm rolls that give a talisman, every charm of the quest levels alike.

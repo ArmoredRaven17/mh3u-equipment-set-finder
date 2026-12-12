@@ -34,6 +34,9 @@
   const unlocked = (a, query) =>
     (query.port == null ? 8 : query.port) >= parseInt(a[query.village == null ? 9 : query.village], 13);
 
+  // A piece with no smithy recipe (u: given to the hunter, not made) is
+  // searched unless query.uncraftable is false; a missing value means yes.
+  // A pinned piece is the hunter's choice either way.
   function candidates(data, query, slot) {
     const table = data.armor[slot];
     const fits = a => (!a.c || a.c === query.cls) && (!a.g || a.g === query.gender);
@@ -47,6 +50,7 @@
       if (!fits(a)) continue;
       if (excluded.has(`${slot}-${id}`)) continue;
       if (!unlocked(a.a, query)) continue;
+      if (a.u && query.uncraftable === false) continue;
       if (owned && !owned.has(id)) continue;
       out.push(id);
     }

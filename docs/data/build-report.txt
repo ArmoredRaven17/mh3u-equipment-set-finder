@@ -2,8 +2,71 @@ ROM bundle made 2026-12-03 01:19; exefs/code.decompressed.bin sha256 80db9caa329
 armor pieces: 1605 (ROM entries 1605)
 decorations: 196
 trees: 123; ladders: 122; activated skills: 237
-quests counted: 330; small monsters (counted from each band's first level): 22
-made-when (village / port): every material sourced 1366; some materials without a source 231; no material sourced 8
+quests counted: 342 (Village and Port 330; Arena, rewards only, 12); small monsters (counted from each band's first level): 22
+made-when (village / port): every material sourced 1456; some materials without a source 141; no material sourced 8
+pieces with no smithy recipe (marked u, allowed at every level; searched unless "Uncraftable armor" is off): 8
+
+-- Arena quests (owner, 2026-12-11: "There might be a quest level value we can use potentially") --
+An Arena quest's rewards count from the Port level equal to the quest's own star level; that the Arena opens with the Port's stars was not read from the game. Its rewards only: its monsters' carve and break tables and its map's gathering are not counted from it. This is applied before the suffix floor below.
+armor materials with no source before, sourced by this (7): Flying Coin (Port 2), Leviathan Coin (Port 2), Beast Coin (Port 1), Pinnacle Coin (Port 3), Piscine Coin (Port 4), Hunter King Coin (Port 6), Brute Coin (Port 7)
+armor pieces whose level this alone changed, before the suffix floor: 52; old -> new, each as its made-when digits and the levels that open it
+Guild Bard Lobos [head]: ccccc00000 (Village 5) -> ccccc22222 (Village 5 with Port 2)
+Guild Bard Hat [head]: ccccc00000 (Village 5) -> ccccc22222 (Village 5 with Port 2)
+Scholar's Beret [head]: ccccc00000 (Village 5) -> ccccc22222 (Village 5 with Port 2)
+Scholar's Cap [head]: ccccc00000 (Village 5) -> ccccc22222 (Village 5 with Port 2)
+Guild Bard Lobos S [head]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Guild Bard Hat S [head]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Scholar's Beret S [head]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Scholar's Cap S [head]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Ranger's Headgear [head]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Archer's Turban [head]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Guild Bard Bolero [chest]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Guild Bard Vest [chest]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Scholar's Blouse [chest]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Scholar's Vest [chest]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Guild Bard Bolero S [chest]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Guild Bard Vest S [chest]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Scholar's Blouse S [chest]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Scholar's Vest S [chest]: 5555550000 (Port 5, or Village 6) -> 5555554444 (Port 5, or Village 6 with Port 4)
+Ranger's Girdle [chest]: 5555554000 (Port 5, or Village 6 with Port 4, or Village 7) -> 5555554333 (Port 5, or Village 6 with Port 4, or Village 7 with Port 3)
+Archer's Girdle [chest]: 5555554000 (Port 5, or Village 6 with Port 4, or Village 7) -> 5555554333 (Port 5, or Village 6 with Port 4, or Village 7 with Port 3)
+Guild Bard Braces [arms]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Guild Bard Sleeves [arms]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Scholar's Gloves [arms]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Scholar's Sleeves [arms]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Guild Bard Braces S [arms]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Guild Bard Sleeves S [arms]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Scholar's Gloves S [arms]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Scholar's Sleeves S [arms]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Ranger's Gauntlets [arms]: 5555554400 (Port 5, or Village 6 with Port 4, or Village 8) -> 5555554433 (Port 5, or Village 6 with Port 4, or Village 8 with Port 3)
+Archer's Gauntlets [arms]: 5555554400 (Port 5, or Village 6 with Port 4, or Village 8) -> 5555554433 (Port 5, or Village 6 with Port 4, or Village 8 with Port 3)
+Guild Bard Coil [waist]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Guild Bard Coat [waist]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Scholar's Skirt [waist]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Scholar's Mini [waist]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Guild Bard Coil S [waist]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Guild Bard Coat S [waist]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Scholar's Skirt S [waist]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Scholar's Mini S [waist]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Ranger's Sash [waist]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Archer's Belt [waist]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Sailor Skirt [waist]: 6666666666 (Port 6) -> 7777777777 (Port 7)
+Sailor Mini [waist]: 6666666666 (Port 6) -> 7777777777 (Port 7)
+Guild Bard Boots [legs]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Guild Bard Gaiters [legs]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Scholar's Socks [legs]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Scholar's Sandals [legs]: 2222200000 (Port 2, or Village 5) -> 2222222222 (Port 2)
+Guild Bard Boots S [legs]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Guild Bard Gaiters S [legs]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Scholar's Socks S [legs]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Scholar's Sandals S [legs]: 5555550000 (Port 5, or Village 6) -> 5555553333 (Port 5, or Village 6 with Port 3)
+Ranger's Espadrilles [legs]: 5555555000 (Port 5, or Village 7) -> 5555555333 (Port 5, or Village 7 with Port 3)
+Archer's Espadrilles [legs]: 5555555000 (Port 5, or Village 7) -> 5555555333 (Port 5, or Village 7 with Port 3)
+
+-- uncertain pieces: the suffix floor (owner's rule of 2026-12-11) --
+A piece that has a recipe and at least one material with no known source is uncertain. The owner, 2026-12-11: "If we are uncertain, we can fallback to their suffix, set them to the minimal level for each rank." and "a lot of the time anything like Jaggi is Low Rank, Jaggi S is High rank, and Jaggi X is G Rank"; but "Some armors are not in Low Rank ... And then some armors are only G Rank", so a base name proves nothing. An uncertain piece is made at the level its sourced materials give AND at the first level of the rank its name ends in: " S" (or "+"; no name in this ROM ends in "+") High Rank, Village 6 stars or Port 3 stars; " X" or " Z" G Rank, Port 6 stars; any other name Low Rank, Village 1 star or Port 1 star (it only keeps the piece out of a search with no quest level). No other suffix or prefix is read (" U" counts as any other name). A piece whose materials all have a source keeps its level; a piece with no recipe is allowed at every level. With both tracks finished every piece is searched.
+uncertain pieces: 141 (Low Rank floor 83; High Rank floor 0; G Rank floor 58)
+pieces whose level the floor changed: 0 (Low Rank floor 0; High Rank floor 0; G Rank floor 0); old -> new, each as its made-when digits and the levels that open it
 
 -- the first level each charm is found at on one track alone (- = not on that track alone) --
 Mystery Charm: Village 3, Port 1
@@ -21,23 +84,16 @@ Ruins High Rank
 
 -- monsters with reward tables but no counted quest (0) --
 
--- armor materials with no source in the bundle's quest, monster or gathering data (36); they do not hold a piece back --
-Flying Coin: 44 pieces
-Leviathan Coin: 42 pieces
-Hunter King Coin: 40 pieces
-Pinnacle Coin: 36 pieces
-Beast Coin: 32 pieces
+-- armor materials with no source in the bundle's quest, monster or gathering data (29); they do not hold a piece back by themselves (see the suffix floor above) --
 Bumblepumpkin: 24 pieces
 Gloamgrass Bud: 22 pieces
 Butterfly Beetle: 20 pieces
 Maiden Butterfly: 20 pieces
-Piscine Coin: 18 pieces
 Rusted Fragment: 14 pieces
 Mohran Shard: 12 pieces
 Elder Dragonbone: 12 pieces
 Mohran Rockskin: 12 pieces
 Mohran Allbrace: 8 pieces
-Brute Coin: 8 pieces
 Alatreon Mantle: 6 pieces
 Large Fragment: 6 pieces
 Alatreon Pallium: 6 pieces

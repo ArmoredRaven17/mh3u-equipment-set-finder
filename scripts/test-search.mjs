@@ -25,6 +25,15 @@ const TREES = [2, 3, 4, 5, 6, 7];
 // Small steps (3 / 5 / 7 where the game has 10 / 15 / 20) keep the brute
 // force small; the checker and the solver both read the steps from the table.
 const STEPS = [-7, -5, -3, 3, 5, 7];
+// Armor with no smithy recipe (u) and the query's uncraftable choice are
+// drawn from a second generator, so the tables and queries of every seed
+// stay what they were before that choice existed.
+function addUncraftable(seed, T, q) {
+  const R = rng(7000000 + seed);
+  for (const slot of SLOTS) if (slot !== "talisman") for (const a of Object.values(T.armor[slot])) if (R.chance(0.3)) a.u = 1;
+  const pick = R.pick([undefined, true, false, false]);
+  if (pick !== undefined) q.uncraftable = pick;
+}
 // A made-up talisman's tw, w, cw and a from its ways per table and charm (as talismans.js derives them).
 function talWays(tcw, ca) {
   const tw = {}, cw = ca.map(() => 0);
@@ -177,12 +186,20 @@ const keyOf = b => SLOTS.map(s => (b.pieces[s] ? b.pieces[s].id : null)).join("/
 // ---- part 1 -----------------------------------------------------------
 const ONLY = process.argv[3];
 const CASES = ONLY === "2" ? 0 : Number(process.argv[2] || 400);
-let nonEmpty = 0, totalSets = 0;
+let nonEmpty = 0, totalSets = 0, offCases = 0;
 for (let seed = 1; seed <= CASES; seed++) {
   const R = rng(seed);
   const T = makeTables(R);
   const q = makeQuery(R, T);
+  addUncraftable(seed, T, q);
   const want = brute(T, q);
+  // The brute force's own word on uncraftable armor, apart from the checker:
+  // none of its sets wears an unpinned piece with no recipe once the query says no.
+  if (q.uncraftable === false) for (const k of want) k.split("/").forEach((v, i) => {
+    const s = SLOTS[i], a = v === "" ? null : T.armor[s][v];
+    if (a && a.u && q.pins[s] !== Number(v)) ok(false, `seed ${seed}: the brute force kept an uncraftable piece`);
+  });
+  if (q.uncraftable === false) offCases++;
   const got = new Set();
   let allOk = true;
   for (const b of SSSearch.all(T, q)) { got.add(keyOf(b)); if (!SSEngine.verify(b, q, T).ok) allOk = false; }
@@ -212,7 +229,7 @@ for (let seed = 1; seed <= CASES; seed++) {
   if (want.size) nonEmpty++;
   totalSets += want.size;
 }
-console.log(`part 1: ${CASES} random cases, ${nonEmpty} with at least one set, ${totalSets} sets compared`);
+console.log(`part 1: ${CASES} random cases, ${nonEmpty} with at least one set, ${totalSets} sets compared, ${offCases} with uncraftable armor off`);
 
 // ---- part 1b: the six-skill limit, made tight ------------------------------
 // With the limit cut to 3 it binds often. A set that has the points but
@@ -225,6 +242,7 @@ console.log(`part 1: ${CASES} random cases, ${nonEmpty} with at least one set, $
     const R = rng(100000 + seed);
     const T = makeTables(R, 3);
     const q = makeQuery(R, T);
+    addUncraftable(100000 + seed, T, q);
     const want = brute(T, q);
     const got = new Set();
     for (const b of SSSearch.all(T, q)) { got.add(keyOf(b)); const v = SSEngine.verify(b, q, T); if (v.limited.length) flagged++; ok(v.ok, `limit seed ${seed}: a set from all() fails the checker`); }
@@ -290,6 +308,28 @@ for (const req of ONLY === "1" ? [] : REQUESTS) {
   }
   ok(stats.dropped === 0, `${req.names}: the guard dropped ${stats.dropped}`);
   console.log(`  ${req.names.join(" + ")}: ${n} shown${stats.capped ? " (capped)" : ""}, ${tals} with a talisman, ${stats.combos} combinations, ${stats.rejected} rejected, ${stats.unresolved} unresolved, ${stats.nodes} nodes, ${Date.now() - t0} ms`);
+}
+
+// Uncraftable armor off: the same requests show no piece with no smithy
+// recipe, in a result or among its interchangeable pieces; a pinned one stays.
+for (const req of ONLY === "1" ? [] : [{ names: ["Attack Up (S)"], cls: 1 }, { names: ["Attack Up (M)", "Evasion +1"], cls: 1, village: 5, port: 0 }, { names: ["Earplugs"], cls: 2, gender: 2, pin: true }]) {
+  const want = req.names.map(skill);
+  const q = { want, cls: req.cls, gender: req.gender || 1, weaponSlots: 0, village: req.village == null ? 9 : req.village, port: req.port == null ? 8 : req.port, table: 0, talismans: "none",
+    noNegative: false, uncraftable: false, pins: {}, exclude: [], owned: null };
+  if (req.pin) {
+    const s = SLOTS.find(x => x !== "talisman" && Object.values(DATA.armor[x]).some(a => a.u && (!a.c || a.c === q.cls) && (!a.g || a.g === q.gender)));
+    q.pins[s] = Number(Object.keys(DATA.armor[s]).find(id => { const a = DATA.armor[s][id]; return a.u && (!a.c || a.c === q.cls) && (!a.g || a.g === q.gender); }));
+  }
+  const stats = {};
+  let n = 0, bad = 0, pinned = 0;
+  for (const r of SSGuard.checked(SSSearch.search(DATA, q, { limit: 300 }, stats), q, DATA, stats)) {
+    if (!r) continue;
+    n++;
+    for (const s of SLOTS) if (s !== "talisman") for (const id of r.alts[s]) if (id != null && DATA.armor[s][id].u) { if (q.pins[s] === id) pinned++; else bad++; }
+  }
+  ok(stats.dropped === 0 && bad === 0, `${req.names}, uncraftable armor off: ${bad} uncraftable piece(s) shown, the guard dropped ${stats.dropped}`);
+  if (req.pin) ok(n > 0 && pinned === n, `${req.names}, uncraftable armor off: the pinned uncraftable piece is in every set (${pinned} of ${n})`);
+  console.log(`  ${req.names.join(" + ")}, uncraftable armor off${req.pin ? ", one pinned" : ""}: ${n} shown, ${bad} uncraftable`);
 }
 
 // Extra skills: for a request, every other tree that some set can add to the

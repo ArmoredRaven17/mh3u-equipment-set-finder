@@ -30,10 +30,19 @@
 //   - A map's gathering table for a rank applies from the first quest of that
 //     rank set on that map, per track; on a map no listed quest of that rank
 //     is set on, from the first level of each band of that rank.
-//   - Arena quests are not counted.
+//   - An Arena quest's rewards count from the Port level equal to the
+//     quest's own star level (1-8; the owner, 2026-12-11: "There might be a
+//     quest level value we can use potentially"); that the Arena opens with
+//     the Port's stars was not read from the game. Its rewards only: its
+//     monsters' tables and its map's gathering are not counted from it.
 //   - Combinations, shops, the farm, the fishing fleet and trades are not in
 //     the bundle. A material with no source found does not hold a piece
-//     back; it is listed in the report.
+//     back by itself; it is listed in the report.
+//   - After that, a piece that has a recipe with at least one material of no
+//     known source is UNCERTAIN: its level is then no lower than the first level of the
+//     rank its name's suffix marks (the owner, 2026-12-11; see suffixFloor).
+//     A piece whose materials all have a source keeps its worked-out level,
+//     whatever its name; a piece with no recipe is allowed at every level.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -62,11 +71,43 @@ const FIRST = {
   "V|Low Rank": region(1, 0), "V|High Rank": region(6, 0),
   "P|Low Rank": region(0, 1), "P|High Rank": region(0, 3), "P|G Rank": region(0, 6),
 };
+// The floor for an UNCERTAIN piece, from its name alone (the owner,
+// 2026-12-11: "If we are uncertain, we can fallback to their suffix, set
+// them to the minimal level for each rank." "a lot of the time anything like
+// Jaggi is Low Rank, Jaggi S is High rank, and Jaggi X is G Rank"). A name
+// ending " S" or "+" is High Rank, one ending " X" or " Z" is G Rank (the
+// Village has none), any other is Low Rank: the first level of that rank on
+// either track. No other suffix or prefix is read. A base name proves
+// nothing ("Some armors are not in Low Rank ... And then some armors are
+// only G Rank"), so the Low Rank floor only keeps the piece out of a search
+// with no quest level at all.
+export function suffixFloor(name) {
+  const n = clean(name);
+  if (/( S|\+)$/.test(n)) return { rank: "High Rank", floor: any(FIRST["V|High Rank"], FIRST["P|High Rank"]) };
+  if (/ [XZ]$/.test(n)) return { rank: "G Rank", floor: FIRST["P|G Rank"] };
+  return { rank: "Low Rank", floor: any(FIRST["V|Low Rank"], FIRST["P|Low Rank"]) };
+}
+// When a piece can be made: a = the level its sourced materials give
+// (ofMaterials), materials = how many its recipe has, unknown = how many of
+// them have no known source. Only an uncertain piece gets the floor; rank
+// names the floor applied, null when none was.
+export function pieceLevel(name, a, materials, unknown) {
+  if (!materials || !unknown) return { a, rank: null };
+  const f = suffixFloor(name);
+  return { a: all(a, f.floor), rank: f.rank };
+}
 const bandsOf = rank => Object.keys(FIRST).filter(b => b.endsWith("|" + rank));
 const at = (track, level) => (track === "V" ? region(level, 0) : region(0, level));
 const clean = s => String(s).replace(/\s+/g, " ").trim();
 
-export function buildRanks(dir) {
+// opts.arena === false leaves the Arena quests out (build-data.mjs uses it to
+// report what counting them changed).
+// Of an Arena quest's rewards only its coins and tickets count: the other rows
+// (Well-done Steak, Voucher, Lifepowder...) are things made or bought elsewhere,
+// and an Arena row must not become their only, late, source.
+const arenaItem = n => /\b(Coin|Ticket)\b/.test(String(n));
+export function buildRanks(dir, opts) {
+  const arenaOn = !opts || opts.arena !== false;
   const json = f => JSON.parse(readFileSync(join(dir, f), "utf8"));
   const regions = new Map(), why = new Map();
   const add = (name, reg, src) => {
@@ -98,8 +139,15 @@ export function buildRanks(dir) {
   // Quests: rewards; where each monster appears; when each map opens.
   const seen = new Map();  // monster name -> { band: region }
   const maps = new Map();  // map name -> { band: region }
-  let counted = 0;
+  let counted = 0, arena = 0;
   for (const q of json("quests.json")) {
+    // An Arena quest: its rewards only, as a Port quest of its own level.
+    if (q.category === "Arena") {
+      if (!arenaOn || !(q.level >= 1 && q.level <= GMAX)) continue;
+      arena++;
+      for (const slot of q.rewards || []) for (const it of slot.items || []) if (arenaItem(it[0])) add(it[0], at("P", q.level), `arena quest ${q.title}`);
+      continue;
+    }
     const track = TRACK[q.category];
     if (!track || !RANKS.includes(q.rank)) continue;
     counted++;
@@ -150,7 +198,7 @@ export function buildRanks(dir) {
   }
 
   // names: the materials. A material with no source does not hold the piece
-  // back. Returns { a, unknown }; a is NOWHERE-free: with nothing known it is
+  // back here (build-data.mjs then applies suffixFloor to the piece). Returns { a, unknown }; a is NOWHERE-free: with nothing known it is
   // ANYWHERE.
   function ofMaterials(names) {
     let a = ANYWHERE;
@@ -162,5 +210,5 @@ export function buildRanks(dir) {
     }
     return { a, unknown };
   }
-  return { regions, why, ofMaterials, noQuest, smalls, quiet, counted };
+  return { regions, why, ofMaterials, noQuest, smalls, quiet, counted, arena };
 }

@@ -2,7 +2,10 @@
 //   node scripts/test-engine.mjs
 import { DATA, SSEngine, SSSearch, makeSkills, ok, done } from "./load.mjs";
 
-import { region, encode, withTop } from "./ranks.mjs";
+import { region, encode, withTop, any, all, pieceLevel, buildRanks, ANYWHERE } from "./ranks.mjs";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 const A = (vm, gm) => encode(withTop(region(vm, gm))); // made from village level vm or port level gm
 // ---- made-up tables: every rule in isolation --------------------------
 const T = {
@@ -108,6 +111,85 @@ const Q = o => Object.assign({ want: [], cls: 1, gender: 2, weaponSlots: 0, vill
   ok(v.ok && v.limited.length === 1 && v.limited[0] === 9, "verify passes a wanted skill past the limit and names it");
 }
 
+{ // the suffix floor: only an uncertain piece (a recipe, and a material with no known source) is held to it
+  const open = (r, v, p) => p >= parseInt(encode(withTop(r))[v], 13);
+  // name, the level its sourced materials give, materials, of them unknown
+  const lv = (name, a, mats, unknown) => pieceLevel(name, a, mats, unknown);
+  const early = region(1, 1); // every sourced material from the first quests
+  for (const name of ["Made Helm S", "Made Helm+"]) {
+    const f = lv(name, early, 3, 1);
+    ok(f.rank === "High Rank", `${name}: uncertain, High Rank floor`);
+    ok(!open(f.a, 5, 2) && !open(f.a, 5, 0) && !open(f.a, 0, 2), `${name}: not at Village 5 / Port 2`);
+    ok(open(f.a, 6, 0) && open(f.a, 0, 3) && open(f.a, 6, 2) && open(f.a, 5, 3), `${name}: from Village 6 or Port 3`);
+  }
+  for (const name of ["Made Helm X", "Made Helm Z"]) {
+    const f = lv(name, early, 3, 1);
+    ok(f.rank === "G Rank", `${name}: uncertain, G Rank floor`);
+    ok(!open(f.a, 9, 5) && !open(f.a, 0, 5) && !open(f.a, 8, 5), `${name}: not at Village 9 / Port 5`);
+    ok(open(f.a, 0, 6) && open(f.a, 9, 6), `${name}: from Port 6`);
+  }
+  {
+    const f = lv("Made Helm", ANYWHERE, 2, 2); // no material sourced at all
+    ok(f.rank === "Low Rank" && !open(f.a, 0, 0) && open(f.a, 1, 0) && open(f.a, 0, 1), "a base name, uncertain: Village 1 or Port 1, not with no quest level");
+    for (const name of ["Made Helm U", "Made Helm R", "Made S Helm", "Made HelmS", "S", "X Helm"])
+      ok(lv(name, ANYWHERE, 2, 2).rank === "Low Rank", `${name}: no other suffix or prefix is read`);
+  }
+  { // the floor never lowers a level the sourced materials give
+    const late = region(0, 7);
+    ok(encode(lv("Made Helm S", late, 3, 1).a) === encode(late) && encode(lv("Made Helm X", late, 3, 2).a) === encode(late) && encode(lv("Made Helm", late, 3, 1).a) === encode(late), "sourced materials above the floor: unchanged");
+    const mixed = all(region(2, 5), region(8, 3)), f = lv("Made Helm S", mixed, 4, 1);
+    ok(encode(f.a) === encode(all(mixed, any(region(6, 0), region(0, 3)))) && !open(f.a, 5, 2) && open(f.a, 8, 0) && open(f.a, 2, 5), "the floor joins the materials' level, on both tracks");
+  }
+  // every material sourced: the name is not read; no recipe: any level
+  for (const name of ["Made Helm S", "Made Helm+", "Made Helm X", "Made Helm Z", "Made Helm"]) {
+    const f = lv(name, early, 3, 0);
+    ok(f.rank === null && f.a === early && open(f.a, 1, 0) && open(f.a, 0, 1), `${name}: every material sourced, level unchanged`);
+    const n = lv(name, ANYWHERE, 0, 0);
+    ok(n.rank === null && n.a === ANYWHERE && open(n.a, 0, 0), `${name}: no recipe, any level`);
+  }
+  ok(open(lv("Made Helm X", region(0, 0), 3, 1).a, 9, 8), "with both tracks finished every piece is searched");
+}
+{ // an Arena quest: its rewards count as a Port quest of its own level; its monsters and its map do not
+  const dir = mkdtempSync(join(tmpdir(), "ss-ranks-"));
+  try {
+    const quest = (category, rank, level, locale, monsters, items) => ({ title: `${category} ${level}`, objective: "Hunt", category, rank, level, locale, monsters, rewards: [{ slot: "A", items }] });
+    writeFileSync(join(dir, "quests.json"), JSON.stringify([
+      quest("Port", "High Rank", 4, "Field", [["m1", "Beast"]], [["Port Thing", 1, 0]]),
+      quest("Arena", null, 2, "Ring", [["m2", "Ring Beast"]], [["Coin", 1, 0], ["Port Thing", 1, 50], ["Rare Coin", 1, 0]]),
+      quest("Arena", null, 7, "Ring", [["m2", "Ring Beast"]], [["Late Coin", 1, 0], ["Coin", 1, 10]]),
+    ]));
+    writeFileSync(join(dir, "monsters.json"), JSON.stringify({ monsters: [
+      { name: "Beast", rewards: { "High Rank": { carve: [{ rows: [[50, "Beast Hide"]] }] } } },
+      { name: "Ring Beast", rewards: { "Low Rank": { carve: [{ rows: [[50, "Ring Hide"]] }] } } },
+    ] }));
+    writeFileSync(join(dir, "gathering.json"), JSON.stringify([{ name: "Ring", ranks: [{ rank: "High Rank", areas: [{ name: "1", points: [{ items: [["Ring Ore", 50]] }] }] }] }]));
+    const r = buildRanks(dir), off = buildRanks(dir, { arena: false });
+    const at = n => (r.regions.get(n) ? encode(r.regions.get(n)) : "none");
+    ok(at("Coin") === encode(region(0, 2)) && at("Rare Coin") === encode(region(0, 2)) && at("Late Coin") === encode(region(0, 7)), "an Arena quest's rewards: from the Port level of its own stars, the least over its quests");
+    ok(at("Port Thing") === encode(region(0, 4)) && at("Beast Hide") === encode(region(0, 4)), "only an Arena quest's coins and tickets count: another reward row is not a source; a Port quest's monster still counts");
+    ok(at("Ring Hide") === "none", "an Arena quest's monster is not counted from it");
+    ok(at("Ring Ore") === encode(any(region(6, 0), region(0, 3))), "an Arena quest does not open its map's gathering (it falls to the first level of the rank)");
+    ok(r.counted === 1 && r.arena === 2 && off.arena === 0 && !off.regions.get("Coin") && encode(off.regions.get("Port Thing")) === encode(region(0, 4)), "counted apart from the Village and Port quests, and left out on request");
+    const piece = r.ofMaterials(["Coin", "Beast Hide", "Nowhere Thing"]);
+    ok(piece.unknown.join() === "Nowhere Thing" && encode(pieceLevel("Made Helm X", piece.a, 3, piece.unknown.length).a) === encode(region(0, 6)), "the suffix floor comes after: only for a material still without a source");
+    ok(pieceLevel("Made Helm X", r.ofMaterials(["Coin", "Beast Hide"]).a, 2, 0).rank === null, "a piece the Arena fully sources gets no floor");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+{ // armor with no smithy recipe (u): searched unless the query says no; a pin is exempt
+  const U = Object.assign({}, T, { armor: Object.assign({}, T.armor, { head: Object.assign({}, T.armor.head, { 3: { n: "Given", r: 1, c: 0, g: 0, s: 1, sk: [[2, 4]], res: [0, 0, 0, 0, 0], d: [1, 1], u: 1, a: encode(withTop(ANYWHERE)) } }) }) });
+  const b = { weapon: { slots: 0, decos: [] }, pieces: { head: P(3), chest: null, arms: null, waist: null, legs: null } };
+  const made = { weapon: { slots: 0, decos: [] }, pieces: { head: P(1), chest: null, arms: null, waist: null, legs: null } };
+  ok(SSEngine.verify(b, Q({}), U).ok && SSEngine.verify(b, Q({ uncraftable: true }), U).ok, "the checker: a piece with no recipe passes by default and when asked for");
+  ok(SSEngine.verify(b, Q({ village: 0, port: 0 }), U).ok, "the checker: a piece with no recipe is allowed at every level");
+  ok(!SSEngine.verify(b, Q({ uncraftable: false }), U).ok, "the checker: it fails when uncraftable armor is off");
+  ok(SSEngine.verify(b, Q({ uncraftable: false, pins: { head: 3 } }), U).ok, "the checker: unless it is pinned");
+  ok(SSEngine.verify(made, Q({ uncraftable: false }), U).ok, "the checker: a piece with a recipe is not touched by it");
+  const ids = q => SSSearch.candidates(U, Q(q), "head").join();
+  ok(ids({}) === "1,3" && ids({ uncraftable: true }) === "1,3", "the solver: searched by default and when asked for");
+  ok(ids({ uncraftable: false }) === "1", "the solver: left out when uncraftable armor is off");
+  ok(ids({ uncraftable: false, pins: { head: 3 } }) === "3", "the solver: a pinned one stays");
+}
+
 // ---- real data: shape and a set totalled by hand ------------------------
 {
   let n = 0;
@@ -131,6 +213,24 @@ const Q = o => Object.assign({ want: [], cls: 1, gender: 2, weaponSlots: 0, vill
   ok(skull && skull.t === 1 && skull.sk.length === 0 && skull.s === 0, "Skull Mask is a Torso Up piece");
   const r = SSEngine.compute({ weapon: { slots: 0, decos: [] }, pieces: { head: P(byName("head", "Skull Mask")), chest: P(byName("chest", "Rathalos Mail", 1)), arms: null, waist: null, legs: null } }, DATA);
   ok(r.treePoints[tree("Attack")] === 4 && r.treePoints[tree("Rec Level")] === -4, "Torso Up doubles Rathalos Mail");
+  // Armor with no smithy recipe is marked; none is searched once the query says no, and a pin stays.
+  {
+    const given = [];
+    for (const s of SSEngine.SLOTS) if (s !== "talisman") for (const id of Object.keys(DATA.armor[s])) if (DATA.armor[s][id].u) given.push([s, Number(id)]);
+    const mats = globalThis.SS_MATERIALS;
+    ok(given.length > 0 && given.every(([s, id]) => DATA.armor[s][id].u === 1 && DATA.armor[s][id].a === "0000000000"), `armor with no smithy recipe: ${given.length} marked, each allowed at every level`);
+    if (mats) { let bad = 0; for (const s of Object.keys(mats)) if (s !== "items") for (const id of Object.keys(DATA.armor[s])) if (!!DATA.armor[s][id].u !== !mats[s][id]) bad++; ok(bad === 0, `the mark is on exactly the pieces with no material list (${bad} wrong)`); }
+    const base = { want: [], cls: 1, gender: 1, weaponSlots: 0, village: 9, port: 8, talismans: "none", table: 0, noNegative: false, pins: {}, exclude: [], owned: null };
+    let shown = 0, hidden = 0;
+    for (const s of ["head", "chest", "arms", "waist", "legs"]) {
+      shown += SSSearch.candidates(DATA, base, s).filter(id => DATA.armor[s][id].u).length;
+      hidden += SSSearch.candidates(DATA, Object.assign({}, base, { uncraftable: false }), s).filter(id => DATA.armor[s][id].u).length;
+      ok(SSSearch.candidates(DATA, base, s).length - SSSearch.candidates(DATA, Object.assign({}, base, { uncraftable: false }), s).length === SSSearch.candidates(DATA, base, s).filter(id => DATA.armor[s][id].u).length, `${s}: turning uncraftable armor off removes those pieces and no other`);
+    }
+    ok(shown > 0 && hidden === 0, `the solver: ${shown} such pieces searched by default, ${hidden} with uncraftable armor off`);
+    const [gs, gid] = given.find(([s, id]) => { const a = DATA.armor[s][id]; return (!a.c || a.c === 1) && (!a.g || a.g === 1); });
+    ok(SSSearch.candidates(DATA, Object.assign({}, base, { uncraftable: false, pins: { [gs]: gid } }), gs).join() === String(gid), "the solver: a pinned one stays");
+  }
   // Talismans: 17 tables; one talisman totalled with armor, and the table rule.
   const stand = Object.keys(DATA.armor.talisman).map(Number).filter(id => DATA.armor.talisman[id].any);
   ok(stand.length === 3 && stand.every(id => { const a = DATA.armor.talisman[id]; return a.n === "Any Talisman" && !a.sk.length && a.s > 0 && Object.keys(a.tw).length === (a.s === 3 ? 16 : 17); }), "three stand-ins for any talisman with 1, 2, 3 slots (one table gives none with 3)");
