@@ -5,6 +5,12 @@ trees: 123; ladders: 122; activated skills: 237
 quests counted: 330; small monsters (counted from each band's first level): 22
 made-when (village / port): every material sourced 1366; some materials without a source 231; no material sourced 8
 
+-- the first level each charm is found at on one track alone (- = not on that track alone) --
+Mystery Charm: Village 3, Port 1
+Shining Charm: Village 6, Port 3
+Timeworn Charm: Village 8, Port 4
+Enduring Charm: Village -, Port 6
+
 -- NOT READ FROM THE GAME --
 the limit on how many skills can be active at once (MAX_ACTIVE is set to 99, so it never applies)
 decoration recipes: every decoration is allowed at every quest level

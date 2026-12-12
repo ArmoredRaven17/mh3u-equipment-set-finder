@@ -22,6 +22,11 @@ The talisman is the sixth part of a set. **Talismans** chooses which a search ma
 generator; `docs/talismans.js` turns its tables into parts. Each armor combination is listed once, with the talisman
 the table gives most often that completes it, or with none when none is needed. Pin a talisman to search with your own.
 
+Slotted, 1-Skill and 2-Skill keep to the quest levels: a talisman is searched once a charm that can turn into it
+(on the chosen table, when one is chosen) can be got at the Village or Port level. The charms' levels are worked
+out like a material's (`docs/data/charms.js`, listed in the build report). Your own talismans, entered or pinned,
+are searched at any level.
+
 ## Run
 
     node scripts/dev-server.mjs 8142
@@ -46,4 +51,6 @@ Plain JavaScript, no build step, served from `docs/`.
   build report. Materials with no source there (coins, trade and farm items) do not hold a piece back.
 - Decoration recipes are not decoded, so every decoration is allowed at every quest level.
 - No limit on the number of active skills has been read from the game; none is applied.
-- "Most often given" counts the charm rolls that give a talisman, every charm alike.
+- "Most often given" counts the charm rolls that give a talisman, every charm of the quest levels alike.
+- A charm's level comes from the bundle's quest rewards and gathering tables, under the same assumptions as a
+  material's.

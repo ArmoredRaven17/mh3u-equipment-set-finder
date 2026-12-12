@@ -25,6 +25,17 @@ const TREES = [2, 3, 4, 5, 6, 7];
 // Small steps (3 / 5 / 7 where the game has 10 / 15 / 20) keep the brute
 // force small; the checker and the solver both read the steps from the table.
 const STEPS = [-7, -5, -3, 3, 5, 7];
+// A made-up talisman's tw, w, cw and a from its ways per table and charm (as talismans.js derives them).
+function talWays(tcw, ca) {
+  const tw = {}, cw = ca.map(() => 0);
+  let w = 0, a = "cccccccccc";
+  for (const t of Object.keys(tcw)) tcw[t].forEach((x, i) => {
+    if (!x) return;
+    tw[t] = (tw[t] || 0) + x; cw[i] += x; w += x;
+    a = Array.from(a, (c, v) => (parseInt(c, 13) <= parseInt(ca[i][v], 13) ? c : ca[i][v])).join("");
+  });
+  return { a, tw, w, tcw, cw, ca };
+}
 function makeTables(R, maxActive) {
   const rows = [], names = {};
   let id = 0;
@@ -36,19 +47,21 @@ function makeTables(R, maxActive) {
   for (let i = 1; i <= id; i++) names[i] = "S" + i;
   const skills = makeSkills(rows, names, STEPS, maxActive || 6);
   const armor = {};
+  const CA = [0, 1, 2, 3].map(() => R.pick(MASKS)); // the four charms' made-when strings
   for (const slot of SLOTS) {
     armor[slot] = {};
     const n = R.int(2, 4);
     for (let id = 1; id <= n; id++) {
-      const tal = slot === "talisman"; // a talisman: any hunter, any level, on some of tables 1-3
+      const tal = slot === "talisman"; // a talisman: any hunter, on some of tables 1-3, from some of four charms
       const torso = slot !== "chest" && !tal && R.chance(0.15);
       const sk = [];
       if (!torso) for (const t of TREES) if (R.chance(0.4)) sk.push([t, R.pick([-3, -2, -1, 1, 1, 2, 2, 3, 4])]);
       if (tal) {
-        const tw = {}; let w = 0;
-        for (const t of [1, 2, 3]) if (R.chance(0.6)) { tw[t] = R.int(1, 9); w += tw[t]; }
-        if (!w) { tw[1] = 1; w = 1; }
-        armor[slot][id] = { n: `talisman${id}`, r: 0, c: 0, g: 0, s: R.int(0, 3), sk: sk.slice(0, 2), res: [0, 0, 0, 0, 0], d: [0, 0], a: "0000000000", tw, w };
+        // tcw: the ways per charm on each table; the rest follows from it as in talismans.js.
+        const tcw = {};
+        for (const t of [1, 2, 3]) if (R.chance(0.6)) { const row = CA.map(() => (R.chance(0.4) ? R.int(1, 9) : 0)); if (row.some(x => x)) tcw[t] = row; }
+        if (!Object.keys(tcw).length) { tcw[1] = CA.map(() => 0); tcw[1][R.int(0, CA.length - 1)] = 1; }
+        armor[slot][id] = Object.assign({ n: `talisman${id}`, r: 0, c: 0, g: 0, s: R.int(0, 3), sk: sk.slice(0, 2), res: [0, 0, 0, 0, 0], d: [0, 0] }, talWays(tcw, CA));
         continue;
       }
       armor[slot][id] = {
@@ -60,9 +73,14 @@ function makeTables(R, maxActive) {
   }
   // The stand-ins for "any talisman with that many slots" (talismans.js makes them for the real data).
   for (let s = 1; s <= 3; s++) {
-    const rec = { n: "Any Talisman", r: 0, c: 0, g: 0, s, sk: [], res: [0, 0, 0, 0, 0], d: [0, 0], a: "0000000000", tw: {}, w: 0, any: 1 };
-    for (const a of Object.values(armor.talisman)) if (a.s === s) { for (const t of Object.keys(a.tw)) rec.tw[t] = (rec.tw[t] || 0) + a.tw[t]; rec.w += a.w; }
-    if (rec.w) armor.talisman[900 + s] = rec;
+    // The ways of every talisman with that many slots, per table and charm.
+    const tcw = {};
+    for (const a of Object.values(armor.talisman)) if (a.s === s)
+      for (const t of Object.keys(a.tcw)) { const row = tcw[t] || (tcw[t] = CA.map(() => 0)); a.tcw[t].forEach((x, i) => { row[i] += x; }); }
+    const rec = Object.assign({ n: "Any Talisman", r: 0, c: 0, g: 0, s, sk: [], res: [0, 0, 0, 0, 0], d: [0, 0], any: 1 }, talWays(tcw, CA));
+    // Available where any talisman with that many slots is.
+    const least = Object.values(armor.talisman).filter(a => a.s === s).reduce((m, a) => Array.from(m, (c, i) => (parseInt(c, 13) <= parseInt(a.a[i], 13) ? c : a.a[i])).join(""), "cccccccccc");
+    if (rec.w) { if (rec.a !== least) throw new Error("the stand-in's level is not the least of its members'"); armor.talisman[900 + s] = rec; }
   }
   const decos = {};
   const nd = R.int(3, 6);
@@ -243,6 +261,11 @@ const REQUESTS = [
   { names: ["Guard +2", "Attack Up (M)"], cls: 1, weaponSlots: 1, noNegative: true },
   { names: ["Attack Up (S)"], cls: 1, village: 0, port: 2 },
   { names: ["Attack Up (S)"], cls: 1, village: 4, port: 0 },
+  { names: ["Attack Up (M)", "Evasion +1"], cls: 1, village: 2, port: 0, table: 0 },
+  { names: ["Attack Up (M)", "Evasion +1"], cls: 1, village: 5, port: 0, table: 0 },
+  { names: ["Attack Up (M)", "Evasion +1"], cls: 1, village: 0, port: 4, table: 0 },
+  { names: ["Attack Up (M)", "Evasion +1"], cls: 1, village: 6, port: 0, table: 7 },
+  { names: ["Attack Up (M)", "Evasion +1"], cls: 1, weaponSlots: 1, village: 8, port: 5, table: 3 },
   { names: ["Attack Up (L)", "Evasion +2", "Sharpness +1", "Razor Sharp", "HG Earplugs"], cls: 1, weaponSlots: 3, table: 0 },
 ];
 for (const req of ONLY === "1" ? [] : REQUESTS) {
@@ -252,14 +275,21 @@ for (const req of ONLY === "1" ? [] : REQUESTS) {
     noNegative: !!req.noNegative, pins: {}, exclude: [], owned: null };
   const stats = {};
   const t0 = Date.now();
-  let n = 0;
+  let n = 0, tals = 0;
   for (const r of SSGuard.checked(SSSearch.search(DATA, q, { limit: 300 }, stats), q, DATA, stats)) {
     if (!r) continue;
     n++;
     for (const [t, thr] of want) ok(r.check.treePoints[t] >= thr, `${req.names}: a shown set is short on ${DATA.skills.trees[t]}`);
+    const tp = r.build.pieces.talisman;
+    if (tp) {
+      const a = DATA.armor.talisman[tp.id], cw = q.table ? a.tcw[q.table] : a.cw;
+      ok(q.port >= parseInt(a.a[q.village], 13), `${req.names}: a shown talisman is above the quest level`);
+      ok(!!cw && cw.some((w, i) => w > 0 && q.port >= parseInt(a.ca[i][q.village], 13)), `${req.names}: no charm of the quest level gives the shown talisman on the table`);
+      tals++;
+    }
   }
   ok(stats.dropped === 0, `${req.names}: the guard dropped ${stats.dropped}`);
-  console.log(`  ${req.names.join(" + ")}: ${n} shown${stats.capped ? " (capped)" : ""}, ${stats.combos} combinations, ${stats.rejected} rejected, ${stats.unresolved} unresolved, ${stats.nodes} nodes, ${Date.now() - t0} ms`);
+  console.log(`  ${req.names.join(" + ")}: ${n} shown${stats.capped ? " (capped)" : ""}, ${tals} with a talisman, ${stats.combos} combinations, ${stats.rejected} rejected, ${stats.unresolved} unresolved, ${stats.nodes} nodes, ${Date.now() - t0} ms`);
 }
 
 // Extra skills: for a request, every other tree that some set can add to the

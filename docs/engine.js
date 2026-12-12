@@ -149,12 +149,21 @@
         else if (mode === "user") { if (!(query.mine || []).map(Number).includes(Number(p.id))) fails.push(`${a.n}: not one of the hunter's talismans.`); }
         else {
           if (query.table && !a.tw[query.table]) fails.push(`${a.n}: not from the chosen talisman table.`);
+          else {
+            // Available once a charm that can turn into it can be got: on
+            // the chosen table, a charm that gives it on that table
+            // (tcw, cw, ca: talismans.js).
+            const cw = query.table ? a.tcw && a.tcw[query.table] : a.cw;
+            const got = cw && a.ca ? cw.some((w, i) => w > 0 && unlocked(a.ca[i])) : unlocked(a.a);
+            if (!got) fails.push(`${a.n}: above the rank limit.`);
+          }
           if (mode === "slots" && !a.any) fails.push(`${a.n}: only slots were asked of a talisman.`);
           if (mode === "one" && a.sk.length > 1) fails.push(`${a.n}: two skills where one was asked.`);
         }
       }
       if (excluded.has(`${slot}-${p.id}`)) fails.push(`${a.n}: excluded.`);
-      if (!unlocked(a.a)) fails.push(`${a.n}: above the rank limit.`);
+      // A talisman's level is checked above; the hunter's own are theirs whatever the level.
+      if (slot !== "talisman" && !unlocked(a.a)) fails.push(`${a.n}: above the rank limit.`);
       if (query.owned && !(query.owned.armor[slot] || []).includes(p.id)) fails.push(`${a.n}: not owned.`);
     }
     for (const id of Object.keys(used))

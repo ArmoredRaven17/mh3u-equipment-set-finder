@@ -178,6 +178,8 @@ report.unshift(
   `quests counted: ${ranks.counted}; small monsters (counted from each band's first level): ${ranks.smalls.length}`,
   `made-when (village / port): every material sourced ${rankNotes.derived}; some materials without a source ${rankNotes.partial}; no material sourced ${rankNotes.none}`,
   "",
+  "-- the first level each charm is found at on one track alone (- = not on that track alone) --",
+  "",
   "-- NOT READ FROM THE GAME --",
   "the limit on how many skills can be active at once (MAX_ACTIVE is set to 99, so it never applies)",
   "decoration recipes: every decoration is allowed at every quest level",
@@ -212,6 +214,17 @@ emit("materials.js", "SS_MATERIALS", materials);
   for (const c of tal.charms) for (const e of c.skill1.concat(c.skill2)) if (!skills.trees[e[0]] || e[0] === TORSO) { console.error(`BUILD FAILED: talisman skill ${e[0]} is not a tree`); process.exit(1); }
   for (const [id, name] of Object.entries(tal.trees)) if (skills.trees[id] !== norm(name)) { console.error(`BUILD FAILED: talisman tree ${id} is ${name}, the bundle has ${skills.trees[id]}`); process.exit(1); }
   emit("talismans.js", "MH3U_TALISMAN_DATA", tal);
+  // From which quest level each charm can be got (ranks.mjs): a talisman is
+  // searched once a charm that can turn into it is available.
+  const charms = { names: [], a: [] }, rows = [];
+  for (const c of tal.charms) {
+    const r = ranks.regions.get(norm(c.name));
+    if (!r) { console.error(`BUILD FAILED: no source found for ${c.name}`); process.exit(1); }
+    charms.names.push(norm(c.name)); charms.a.push(encode(r));
+    rows.push(`${norm(c.name)}: Village ${firstVillage(r) || "-"}, Port ${firstPort(r) || "-"}`);
+  }
+  report.splice(report.indexOf("-- the first level each charm is found at on one track alone (- = not on that track alone) --") + 1, 0, ...rows);
+  emit("charms.js", "SS_CHARMS", charms);
 }
 writeFileSync(join(OUT, "build-report.txt"), report.join("\n") + "\n");
 console.log(report.slice(0, 6).join("\n"));

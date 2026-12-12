@@ -1,6 +1,6 @@
 // test-engine.mjs — the checker on made-up tables and on the real data.
 //   node scripts/test-engine.mjs
-import { DATA, SSEngine, makeSkills, ok, done } from "./load.mjs";
+import { DATA, SSEngine, SSSearch, makeSkills, ok, done } from "./load.mjs";
 
 import { region, encode, withTop } from "./ranks.mjs";
 const A = (vm, gm) => encode(withTop(region(vm, gm))); // made from village level vm or port level gm
@@ -154,5 +154,48 @@ const Q = o => Object.assign({ want: [], cls: 1, gender: 2, weaponSlots: 0, vill
   ok(!passes(two, { talismans: "slots" }) && !passes(two, { talismans: "one" }) && passes(two, { talismans: "two" }), "a two-skill talisman: only with two skills");
   ok(passes(one, { talismans: "user", mine: [one], table: off }) && !passes(two, { talismans: "user", mine: [one] }) && !passes(stand[0], { talismans: "user", mine: [one] }), "the hunter's own: those and no other, whatever the table");
   ok(SSEngine.verify(b, Q3({ table: off, pins: { talisman: one } }), DATA).ok, "a pinned talisman is the hunter's own: any table");
+  // Talisman levels: a talisman is searched once a charm that can turn into it can be got.
+  const CH = globalThis.SS_CHARMS, TA = DATA.armor.talisman;
+  ok(CH.names.join() === "Mystery Charm,Shining Charm,Timeworn Charm,Enduring Charm" && CH.a.join() === "1110000000,3333330000,4444444400,6666666666", "charm levels: Mystery Village 3 / Port 1, Shining Village 6 / Port 3, Timeworn Village 8 / Port 4, Enduring Port 6");
+  ok(tal.concat(stand).every(id => { const a = TA[id]; return a.ca === CH.a && a.cw.length === 4 && a.cw.reduce((x, y) => x + y, 0) === a.w
+    && Object.keys(a.tcw).join() === Object.keys(a.tw).join() && Object.keys(a.tw).every(t => a.tcw[t].reduce((x, y) => x + y, 0) === a.tw[t])
+    && a.cw.every((w, i) => w === Object.values(a.tcw).reduce((x, row) => x + row[i], 0)); }), "every talisman: its ways per charm add up, on each table and over all");
+  const onlyFrom = i => tal.find(id => TA[id].cw.every((w, k) => (k === i) === (w > 0)));
+  const myst = onlyFrom(0), endu = onlyFrom(3);
+  ok(myst != null && endu != null, "a talisman only a Mystery Charm gives, and one only an Enduring Charm gives");
+  ok(TA[myst].a === CH.a[0] && TA[endu].a === CH.a[3], "their levels are their charm's");
+  ok(passes(myst, { village: 3, port: 0 }) && passes(myst, { village: 0, port: 1 }) && !passes(myst, { village: 2, port: 0 }), "a Mystery Charm talisman: Village 3 stars or Port 1 star");
+  ok(!passes(endu, { village: 9, port: 5 }) && passes(endu, { village: 0, port: 6 }), "an Enduring Charm talisman: Port 6 stars");
+  ok(passes(endu, { village: 1, port: 0, talismans: "user", mine: [endu] }) && SSEngine.verify(withTal(endu), Q3({ village: 1, port: 0, talismans: "none", pins: { talisman: endu } }), DATA).ok, "the hunter's own talisman, entered or pinned, is theirs at any level");
+  ok(!passes(stand[0], { village: 2, port: 0 }) && passes(stand[0], { village: 3, port: 0 }), "the stand-in follows the first charm that gives such a talisman");
+  // The table and the level together: only the chosen table's charms count.
+  // A talisman an early charm gives on one table and only a later charm on another.
+  let split = null;
+  for (const id of tal) {
+    const a = TA[id], ts = Object.keys(a.tcw).map(Number);
+    const first = t => a.tcw[t].findIndex(w => w > 0);
+    const lo = ts.find(t => first(t) === 0), hi = ts.find(t => first(t) > 0);
+    if (lo != null && hi != null) { split = { id, lo, hi, charm: first(hi) }; break; }
+  }
+  ok(split != null, "a talisman a Mystery Charm gives on one table and only a later charm on another");
+  if (split) {
+    const at = [[3, 0], [6, 0], [8, 0], [0, 6]][split.charm], below = { village: 3, port: 0 };
+    ok(passes(split.id, Object.assign({ table: 0 }, below)) && passes(split.id, Object.assign({ table: split.lo }, below)), "it passes at the Mystery Charm's level on any table and on the early table");
+    ok(!passes(split.id, Object.assign({ table: split.hi }, below)), "and fails there on the table where only the later charm gives it");
+    ok(passes(split.id, { table: split.hi, village: at[0], port: at[1] }), "and passes on that table at the later charm's level");
+    ok(passes(split.id, { table: split.hi, village: 1, port: 0, talismans: "user", mine: [split.id] }), "the hunter's own: whatever the table and the level");
+  }
+  // The solver, on its own, keeps to the same rule.
+  for (const [village, port, table] of [[0, 0, 0], [2, 0, 0], [3, 0, 0], [5, 0, 7], [6, 0, 0], [0, 4, 12], [9, 5, 3], [9, 8, 0]]) {
+    const q = Q3({ want: [[tree("Attack"), 10]], village, port, table });
+    let n = 0, bad = 0;
+    for (const r of SSSearch.search(DATA, q, { limit: 200 }, {})) {
+      if (!r || !r.build.pieces.talisman) continue;
+      n++;
+      const a = TA[r.build.pieces.talisman.id], cw = table ? a.tcw[table] : a.cw;
+      if (!cw || !cw.some((w, i) => w > 0 && port >= parseInt(CH.a[i][village], 13))) bad++;
+    }
+    ok(bad === 0 && (n > 0) === (village >= 3 || port >= 1), `the solver at Village ${village} / Port ${port}, table ${table}: ${n} talismans shown, ${bad} above the level`);
+  }
 }
 done("test-engine");
